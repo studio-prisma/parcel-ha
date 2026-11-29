@@ -13,7 +13,16 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
+    DEFAULT_DEFAULT_PUSH_CONFIRMATION,
+    DEFAULT_FILTER_MODE,
+    DEFAULT_LANGUAGE,
     DEFAULT_POSTCODE,
+    DEFAULT_PUSH_CONFIRMATION,
+    DEFAULT_SUCCESS_NOTIFICATIONS,
+    FILTER_MODE,
+    FILTER_MODES,
+    OPTION_DEFAULT_LANGUAGE,
+    SUCCESS_NOTIFICATIONS,
     DOMAIN,
     PARCEL_URL,
     UPDATE_INTERVAL_SECONDS,
@@ -122,6 +131,19 @@ class ParcelOptionsFlow(config_entries.OptionsFlow):
             new_update_interval_minutes = user_input.get("update_interval_minutes", UPDATE_INTERVAL_SECONDS // 60)
             new_update_interval = new_update_interval_minutes * 60
             new_default_postcode = str(user_input.get(DEFAULT_POSTCODE) or "").strip()
+            new_default_language = (
+                str(user_input.get(OPTION_DEFAULT_LANGUAGE) or "").strip().lower()
+                or DEFAULT_LANGUAGE
+            )
+            if len(new_default_language) != 2 or not new_default_language.isalpha():
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._create_schema(),
+                    errors={OPTION_DEFAULT_LANGUAGE: "invalid_language"},
+                )
+            new_filter_mode = user_input.get(FILTER_MODE, DEFAULT_FILTER_MODE)
+            if new_filter_mode not in FILTER_MODES:
+                new_filter_mode = DEFAULT_FILTER_MODE
 
             # Check if the API key or account token has changed
             if new_api_key != self.config_entry.data.get(
@@ -162,6 +184,19 @@ class ParcelOptionsFlow(config_entries.OptionsFlow):
                     "account_token": new_account_token,
                     "update_interval": new_update_interval,
                     DEFAULT_POSTCODE: new_default_postcode,
+                    OPTION_DEFAULT_LANGUAGE: new_default_language,
+                    DEFAULT_PUSH_CONFIRMATION: bool(
+                        user_input.get(
+                            DEFAULT_PUSH_CONFIRMATION,
+                            DEFAULT_DEFAULT_PUSH_CONFIRMATION,
+                        )
+                    ),
+                    SUCCESS_NOTIFICATIONS: bool(
+                        user_input.get(
+                            SUCCESS_NOTIFICATIONS, DEFAULT_SUCCESS_NOTIFICATIONS
+                        )
+                    ),
+                    FILTER_MODE: new_filter_mode,
                 }
             )
 
@@ -173,6 +208,7 @@ class ParcelOptionsFlow(config_entries.OptionsFlow):
             "update_interval", UPDATE_INTERVAL_SECONDS
         )
         current_interval_minutes = current_interval_seconds // 60
+        options = self.config_entry.options
 
         return vol.Schema(
             {
@@ -204,5 +240,31 @@ class ParcelOptionsFlow(config_entries.OptionsFlow):
                         )
                     },
                 ): str,
+                vol.Optional(
+                    OPTION_DEFAULT_LANGUAGE,
+                    default=options.get(OPTION_DEFAULT_LANGUAGE, DEFAULT_LANGUAGE),
+                ): str,
+                vol.Optional(
+                    DEFAULT_PUSH_CONFIRMATION,
+                    default=options.get(
+                        DEFAULT_PUSH_CONFIRMATION, DEFAULT_DEFAULT_PUSH_CONFIRMATION
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    SUCCESS_NOTIFICATIONS,
+                    default=options.get(
+                        SUCCESS_NOTIFICATIONS, DEFAULT_SUCCESS_NOTIFICATIONS
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    FILTER_MODE,
+                    default=options.get(FILTER_MODE, DEFAULT_FILTER_MODE),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=FILTER_MODES,
+                        mode=selector.SelectSelectorMode.LIST,
+                        translation_key=FILTER_MODE,
+                    )
+                ),
             }
         )

@@ -97,3 +97,16 @@ DEFAULT_LANGUAGE = "en"
 POSTCODE = "postcode"
 DEFAULT_POSTCODE = "default_postcode"
 EMAIL = "email"
+
+# Options (integration settings). Each default keeps the behaviour of earlier
+# versions, so an entry saved before these options existed works as before.
+SUCCESS_NOTIFICATIONS = "success_notifications"
+DEFAULT_SUCCESS_NOTIFICATIONS = True
+OPTION_DEFAULT_LANGUAGE = "default_language"
+DEFAULT_PUSH_CONFIRMATION = "default_push_confirmation"
+DEFAULT_DEFAULT_PUSH_CONFIRMATION = False
+FILTER_MODE = "filter_mode"
+FILTER_MODE_RECENT = "recent"
+FILTER_MODE_ACTIVE = "active"
+FILTER_MODES = [FILTER_MODE_RECENT, FILTER_MODE_ACTIVE]
+DEFAULT_FILTER_MODE = FILTER_MODE_RECENT

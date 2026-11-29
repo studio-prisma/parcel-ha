@@ -22,6 +22,9 @@ from .const import (
     STORAGE_VERSION,
     DEFAULT_RETRY_AFTER_SECONDS,
     MAX_BACKOFF_SECONDS,
+    DEFAULT_FILTER_MODE,
+    FILTER_MODE,
+    FILTER_MODES,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -40,7 +43,13 @@ class ParcelUpdateCoordinator(DataUpdateCoordinator):
         self._configured_interval_seconds = entry.options.get(
             "update_interval", UPDATE_INTERVAL_SECONDS
         )
-        self._store = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}_{entry.entry_id}")
+        # "recent" also returns recently completed deliveries, "active" only
+        # the ones still on their way.
+        filter_mode = entry.options.get(FILTER_MODE, DEFAULT_FILTER_MODE)
+        self._filter_mode = (
+            filter_mode if filter_mode in FILTER_MODES else DEFAULT_FILTER_MODE
+        )
+        self._store =Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}_{entry.entry_id}")
         self._cached_data: dict[str, Any] | None = None
         self._skip_next_update = False
         self._consecutive_429s = 0
@@ -71,8 +80,11 @@ class ParcelUpdateCoordinator(DataUpdateCoordinator):
             }
 
         # If cache is fresh enough, skip the first API call
+        # A cache fetched with another filter mode would show the wrong
+        # parcels after the option changed, so fetch fresh data instead.
+        cached_filter_mode = stored.get(FILTER_MODE, DEFAULT_FILTER_MODE)
         cached_timestamp = stored.get("utc_timestamp")
-        if cached_timestamp:
+        if cached_timestamp and cached_filter_mode == self._filter_mode:
             try:
                 cache_time = datetime.strptime(
                     cached_timestamp, "%Y-%m-%d %H:%M:%S.%f"
@@ -96,7 +108,7 @@ class ParcelUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Returning cached data, skipping API call")
             return self._cached_data
 
-        API_URL = f"{PARCEL_URL}?filter_mode=recent"
+        API_URL = f"{PARCEL_URL}?filter_mode={self._filter_mode}"
         carrier_codes_updated = self.carrier_codes["carrier_codes_updated"]
         try:
             updated = datetime.strptime(carrier_codes_updated, "%Y-%m-%d %H:%M:%S.%f")
@@ -166,6 +178,7 @@ class ParcelUpdateCoordinator(DataUpdateCoordinator):
             payload_json["utc_timestamp"] = datetime.now().strftime(
                 "%Y-%m-%d %H:%M:%S.%f"
             )
+            payload_json[FILTER_MODE] = self._filter_mode
             self._cached_data = payload_json
             await self._store.async_save(payload_json)
             self.update_interval = timedelta(seconds=self._configured_interval_seconds)

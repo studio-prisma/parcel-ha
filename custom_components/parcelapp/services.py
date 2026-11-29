@@ -16,15 +16,20 @@ from .carrier_detection import CarrierDetector
 from .const import (
     CARRIER_CODE_ENDPOINT,
     COURIER,
+    DEFAULT_DEFAULT_PUSH_CONFIRMATION,
     DEFAULT_LANGUAGE,
     DEFAULT_POSTCODE,
+    DEFAULT_PUSH_CONFIRMATION,
+    DEFAULT_SUCCESS_NOTIFICATIONS,
     DOMAIN,
     EMAIL,
     LANGUAGE,
     OLD_NUMBER,
     OLD_TYPE,
+    OPTION_DEFAULT_LANGUAGE,
     PARCEL_NAME,
     POSTCODE,
+    SUCCESS_NOTIFICATIONS,
     TRACKING_NUMBER,
     TYPE,
 )
@@ -37,8 +42,10 @@ ADD_PARCEL_SCHEMA = vol.Schema(
         vol.Required(PARCEL_NAME): cv.string,
         vol.Required(TRACKING_NUMBER): cv.string,
         vol.Optional(COURIER): cv.string,
-        vol.Required("send_push_confirmation", default=False): cv.boolean,
-        vol.Optional(LANGUAGE, default=DEFAULT_LANGUAGE): cv.string,
+        # No schema defaults: a value left out of the call falls back to the
+        # integration's options, then to the built-in default.
+        vol.Optional("send_push_confirmation"): cv.boolean,
+        vol.Optional(LANGUAGE): cv.string,
         vol.Optional(POSTCODE): cv.string,
         vol.Optional(EMAIL): cv.string,
     }
@@ -101,6 +108,22 @@ async def async_create_notification(
             "notification_id": notification_id,
         },
     )
+
+
+async def async_notify_success(
+    hass: HomeAssistant,
+    config_entry,
+    title: str,
+    message: str,
+    notification_id: str,
+) -> None:
+    """Create a success notification unless the options turn them off."""
+    if not config_entry.options.get(
+        SUCCESS_NOTIFICATIONS, DEFAULT_SUCCESS_NOTIFICATIONS
+    ):
+        _LOGGER.debug("Success notifications are off, skipping: %s", title)
+        return
+    await async_create_notification(hass, title, message, notification_id)
 
 
 def get_http_error_message(
@@ -281,8 +304,18 @@ async def async_register_services(hass: HomeAssistant):
         courier, detection_info = _resolve_courier(
             detector, tracking_number, call.data.get(COURIER)
         )
-        send_push = call.data.get("send_push_confirmation", False)
-        language = call.data.get(LANGUAGE, DEFAULT_LANGUAGE)
+        # The call wins; without a value, use the integration's options.
+        send_push = call.data.get(
+            "send_push_confirmation",
+            config_entry.options.get(
+                DEFAULT_PUSH_CONFIRMATION, DEFAULT_DEFAULT_PUSH_CONFIRMATION
+            ),
+        )
+        language = (
+            call.data.get(LANGUAGE)
+            or str(config_entry.options.get(OPTION_DEFAULT_LANGUAGE) or "").strip()
+            or DEFAULT_LANGUAGE
+        )
 
         # Prepare the payload for the official API
         payload = {
@@ -345,8 +378,9 @@ async def async_register_services(hass: HomeAssistant):
                     )
 
                     # Create success notification
-                    await async_create_notification(
+                    await async_notify_success(
                         hass,
+                        config_entry,
                         title="Parcel Added Successfully",
                         message=f"Successfully added parcel '{parcel_name}' with tracking number {tracking_number}",
                         notification_id=f"parcelapp_add_{tracking_number}",
@@ -470,8 +504,9 @@ async def async_register_services(hass: HomeAssistant):
                 )
 
                 # Create success notification
-                await async_create_notification(
+                await async_notify_success(
                     hass,
+                    config_entry,
                     title="Parcel Deleted Successfully",
                     message=f"Successfully deleted parcel with tracking number {tracking_number}",
                     notification_id=f"parcelapp_delete_{tracking_number}",
@@ -579,8 +614,9 @@ async def async_register_services(hass: HomeAssistant):
                 )
 
                 # Create success notification
-                await async_create_notification(
+                await async_notify_success(
                     hass,
+                    config_entry,
                     title="Parcel Edited Successfully",
                     message=f"Successfully edited parcel '{parcel_name}' with tracking number {tracking_number}",
                     notification_id=f"parcelapp_edit_{tracking_number}",

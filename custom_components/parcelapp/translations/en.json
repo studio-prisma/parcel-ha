@@ -20,12 +20,33 @@
                     "api_key": "API Key (Required)",
                     "account_token": "Account Token (Optional) | BETA",
                     "update_interval_minutes": "Update Interval",
-                    "default_postcode": "Default postcode"
+                    "default_postcode": "Default postcode",
+                    "default_language": "Default language",
+                    "default_push_confirmation": "Parcel app push on add",
+                    "success_notifications": "Success notifications",
+                    "filter_mode": "Parcels to show"
                 },
                 "data_description": {
                     "update_interval_minutes": "How often to check for parcel updates (in minutes). API rate limit: 20 requests per hour.",
-                    "default_postcode": "Postcode of your delivery address. Sent with add_parcel when the call has none; Parcel records it only for carriers that need it (e.g. DPD Germany, PostNL)."
+                    "default_postcode": "Postcode of your delivery address. Sent with add_parcel when the call has none; Parcel records it only for carriers that need it (e.g. DPD Germany, PostNL).",
+                    "default_language": "Two-letter language code (ISO 639-1) for delivery information, used when add_parcel is called without a language. Availability depends on the carrier.",
+                    "default_push_confirmation": "Whether the Parcel app sends its own push confirmation when add_parcel is called without send_push_confirmation.",
+                    "success_notifications": "Show a Home Assistant notification after a parcel is added, edited or deleted. Errors are reported by the action call either way.",
+                    "filter_mode": "Which deliveries the sensors read from the Parcel API."
                 }
+            }
+        },
+        "error": {
+            "invalid_api_key": "Invalid API key",
+            "cannot_connect": "Could not connect to the Parcel API",
+            "invalid_language": "Enter a two-letter language code, e.g. en or de"
+        }
+    },
+    "selector": {
+        "filter_mode": {
+            "options": {
+                "recent": "Active and recently completed",
+                "active": "Active only"
             }
         }
     },

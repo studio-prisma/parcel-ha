@@ -45,6 +45,17 @@ Configuration
 
 You can configure the integration options by navigating to **Configuration** > **Devices & Services**, selecting the Parcel integration, and clicking on **Options**.
 
+| Option | Default | What it does |
+|---|---|---|
+| Update Interval | 5 minutes | How often the sensors poll the Parcel API (5–30 minutes; the API allows 20 requests per hour). |
+| Default postcode | empty | Sent with `add_parcel` when the call has no postcode. Parcel records it only for carriers that need it (e.g. DPD Germany, PostNL). |
+| Default language | `en` | Language for delivery information when `add_parcel` is called without `language`. |
+| Parcel app push on add | off | Whether the Parcel app sends its own push confirmation when `add_parcel` is called without `send_push_confirmation`. |
+| Success notifications | on | Shows a Home Assistant notification after a parcel is added, edited or deleted. Errors are reported by the action call either way. |
+| Parcels to show | Active and recently completed | `recent` also includes recently completed deliveries, `active` only the ones still on their way. |
+
+Values given in an action call always win over these defaults.
+
 Usage
 -----
 

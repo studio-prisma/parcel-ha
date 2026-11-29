@@ -30,10 +30,9 @@ add_parcel:
         text:
     language:
       name: "Language"
-      description: "Language for delivery information (ISO 639-1 two-letter code). Availability depends on carrier."
+      description: "Language for delivery information (ISO 639-1 two-letter code). Availability depends on carrier. If omitted, the default language from the integration's options is used."
       example: "en"
       required: false
-      default: "en"
       selector:
         text:
     postcode:
@@ -53,9 +52,8 @@ add_parcel:
           type: email
     send_push_confirmation:
       name: "Send Push Notification"
-      description: "Send a push notification when the parcel is added"
+      description: "Send a push notification when the parcel is added. If omitted, the setting from the integration's options is used."
       required: false
-      default: false
       selector:
         boolean:
 
