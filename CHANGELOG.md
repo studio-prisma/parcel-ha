@@ -28,6 +28,12 @@ fork is not v1.9.0 of upstream.
 - `postcode`, `email` and the default postcode now use upstream's final version
   of what this fork contributed. A blank `postcode` or `email` in the call counts
   as not set, so the default postcode applies.
+- Workflows: every workflow now declares its token permissions, and write
+  access is limited to the job that needs it. Checkouts no longer keep the
+  token in the working copy. The release workflow reads the tag from an
+  environment variable instead of pasting it into the script, and attaches the
+  ZIP with `gh release upload` instead of the archived
+  `actions/upload-release-asset`.
 
 ### Kept from this fork
 
@@ -38,3 +44,5 @@ fork is not v1.9.0 of upstream.
 
 - Upstream's "Agent QA" workflow is not carried over: it passes all repository
   secrets to a workflow outside this organisation.
+- The "PR Labeler" workflow and its configuration: it ran on
+  `pull_request_target` with a token that can write to pull requests.
