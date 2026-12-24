@@ -296,6 +296,7 @@ async def async_register_services(hass: HomeAssistant):
 
         api_key = config_entry.data.get("api_key", "")
         if not api_key:
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure -- logs the device id, not the key
             _LOGGER.error("API key not found for device: %s", device_id)
             raise HomeAssistantError(
                 "API key not configured. Please reconfigure the integration with your API key."

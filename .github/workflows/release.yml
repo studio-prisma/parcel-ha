@@ -4,21 +4,26 @@ on:
   release:
     types: [published]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   build:
     name: Create Release Asset
     runs-on: ubuntu-latest
+    permissions:
+      # write permission is required to attach the ZIP to the release
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set manifest version from tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          VERSION="${{ github.event.release.tag_name }}"
-          VERSION="${VERSION#v}"
+          VERSION="${TAG#v}"
           sed -i "s/\"version\": \".*\"/\"version\": \"${VERSION}\"/" custom_components/parcelapp/manifest.json
           cat custom_components/parcelapp/manifest.json
 
@@ -30,11 +35,8 @@ jobs:
           ls -la parcelapp.zip
 
       - name: Upload Release Asset
-        uses: actions/upload-release-asset@e8f9f06c4b078e705bd2ea027f0926603fc9b4d5 # v1.0.2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ./parcelapp.zip
-          asset_name: parcelapp.zip
-          asset_content_type: application/zip
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" parcelapp.zip --clobber
