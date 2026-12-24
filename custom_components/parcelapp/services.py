@@ -14,6 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .carrier_detection import CarrierDetector
 from .const import (
+    ADD_DELIVERY_URL,
     CARRIER_CODE_ENDPOINT,
     COURIER,
     DEFAULT_DEFAULT_PUSH_CONFIRMATION,
@@ -28,6 +29,7 @@ from .const import (
     OLD_TYPE,
     OPTION_DEFAULT_LANGUAGE,
     PARCEL_NAME,
+    PARCEL_WEB_BASE,
     POSTCODE,
     SUCCESS_NOTIFICATIONS,
     TRACKING_NUMBER,
@@ -327,9 +329,11 @@ async def async_register_services(hass: HomeAssistant):
         }
         # Some carriers (e.g. DPD Germany, PostNL) need a postcode, some services
         # (e.g. Apple Store) an email; the API records them only where required.
+        # A blank value (e.g. a template that renders empty) counts as not set.
         for key in (POSTCODE, EMAIL):
-            if call.data.get(key):
-                payload[key] = str(call.data[key]).strip()
+            value = str(call.data.get(key) or "").strip()
+            if value:
+                payload[key] = value
         # Without a postcode in the call, use the one set in the integration's
         # options. The API records it only for carriers that need it.
         if POSTCODE not in payload:
@@ -346,7 +350,7 @@ async def async_register_services(hass: HomeAssistant):
         try:
             # Official API Call for Adding Parcel
             async with session.post(
-                "https://api.parcel.app/external/add-delivery/",
+                ADD_DELIVERY_URL,
                 headers=headers,
                 json=payload,
             ) as response:
@@ -478,7 +482,7 @@ async def async_register_services(hass: HomeAssistant):
         try:
             # API Call for Deleting Parcel (BETA )
             async with session.post(
-                "https://web.parcelapp.net/delete-ajax.php",
+                f"{PARCEL_WEB_BASE}/delete-ajax.php",
                 headers=headers,
                 data=payload,
             ) as response:
@@ -588,7 +592,7 @@ async def async_register_services(hass: HomeAssistant):
         try:
             # API Call for Editing Parcel (BETA)
             async with session.post(
-                "https://web.parcelapp.net/edit-ajax.php", headers=headers, data=payload
+                f"{PARCEL_WEB_BASE}/edit-ajax.php", headers=headers, data=payload
             ) as response:
                 response.raise_for_status()
                 result = await response.text()

@@ -1,0 +1,19 @@
+# The fake Parcel API. ha-agent-qa starts it and attaches it to the test
+# network under its service name, so HA reaches it as http://fake-parcel:8090.
+services:
+  fake-parcel:
+    image: python:3.13-slim
+    command: ["python", "/app/fake_parcel/server.py"]
+    ports:
+      - "127.0.0.1:${FAKE_PARCEL_PORT:-18090}:8090"
+    environment:
+      PORT: "8090"
+      FAKE_PARCEL_SCENARIO: ${FAKE_PARCEL_SCENARIO:-default}
+      FAKE_PARCEL_SCENARIOS: /app/scenarios
+      # The carrier's local time: HA's own zone (qa.toml [ha] time_zone), so a
+      # parcel expected in an hour shows as today, not on UTC's date.
+      FAKE_PARCEL_TZ: ${FAKE_PARCEL_TZ:-Australia/Sydney}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./fake_parcel:/app/fake_parcel:ro
+      - ./scenarios:/app/scenarios:ro
